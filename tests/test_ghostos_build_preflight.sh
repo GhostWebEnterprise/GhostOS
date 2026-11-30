@@ -68,9 +68,31 @@ fi
 grep -Fq "requires at least 400 GB free disk" "$WORK/disk-399.log"
 test ! -e "$DISK_399_TARGET"
 test ! -s "$GHOSTOS_REPO_LOG"
+# Exactly 400 decimal GB (390625000 KiB) must be accepted at the threshold.
+cat > "$WORK/bin/df" <<'MOCK_DF'
+#!/usr/bin/env bash
+printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\n'
+printf '/dev/mock 500000000 100000000 390625000 22%% /\\n'
+MOCK_DF
+chmod +x "$WORK/bin/df"
+DISK_400_TARGET="$WORK/disk-400gb"
+set +e
+ANDROID_DIR="$DISK_400_TARGET" DEVICE=larry JOBS=1 GHOSTOS_MIN_RAM_GIB=1 GHOSTOS_MIN_DISK_GB=400 \\
+  bash "$ROOT/scripts/ghostos-build.sh" > "$WORK/disk-400.log" 2>&1
+status=$?
+set -e
+[[ "$status" -eq 23 ]] || {
+  echo "Expected 400 GB boundary to reach fake repo sync exit 23, got $status" >&2
+  cat "$WORK/disk-400.log" >&2
+  exit 1
+}
+grep -Fq "Host preflight passed:" "$WORK/disk-400.log"
+grep -Fq "Initializing LineageOS 23.2 source tree" "$WORK/disk-400.log"
+grep -Fq "init " "$GHOSTOS_REPO_LOG"
+grep -Fq "sync " "$GHOSTOS_REPO_LOG"
 rm "$WORK/bin/df"
 
-# With explicit low test thresholds, preflight passes and repo init/sync is reached.
+# With explicit low test thresholds, preflight passes, preflight passes and repo init/sync is reached.
 # The fake sync exits 23 intentionally so no source tree is downloaded.
 PASS_TARGET="$WORK/preflight-passed"
 set +e
