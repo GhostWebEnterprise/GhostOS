@@ -77,7 +77,7 @@ MOCK_DF
 chmod +x "$WORK/bin/df"
 DISK_400_TARGET="$WORK/disk-400gb"
 set +e
-ANDROID_DIR="$DISK_400_TARGET" DEVICE=larry JOBS=1 GHOSTOS_MIN_RAM_GIB=1 GHOSTOS_MIN_DISK_GB=400 \\
+ANDROID_DIR="$DISK_400_TARGET" DEVICE=larry JOBS=1 GHOSTOS_MIN_RAM_GIB=1 GHOSTOS_MIN_DISK_GB=400 \
   bash "$ROOT/scripts/ghostos-build.sh" > "$WORK/disk-400.log" 2>&1
 status=$?
 set -e
