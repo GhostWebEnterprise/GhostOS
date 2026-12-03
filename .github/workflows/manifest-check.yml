@@ -182,7 +182,11 @@ jobs:
         run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
-          for path in ("manifests/ghostos-23.2.xml", "manifests/ghostos_larry.xml"):
+          for path in (
+              "manifests/ghostos-23.2.xml",
+              "manifests/ghostos-24.0.xml",
+              "manifests/ghostos_larry.xml",
+          ):
               ET.parse(path)
               print(f"XML valid: {path}")
           PY
