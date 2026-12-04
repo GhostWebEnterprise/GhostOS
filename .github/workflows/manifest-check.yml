@@ -191,15 +191,19 @@ jobs:
               print(f"XML valid: {path}")
           PY
 
-      - name: Validate larry upstream foundations
+      - name: Validate larry upstream foundations for Android 16 and Android 17
         shell: bash
         run: |
           set -euo pipefail
-          for repo in \
-            android_device_oneplus_larry \
-            android_device_oneplus_sm6375-common \
-            android_kernel_oneplus_sm6375; do
-            git ls-remote --exit-code --heads "https://github.com/LineageOS/${repo}.git" lineage-23.2 >/dev/null
+          for branch in lineage-23.2 lineage-24.0; do
+            for repo in \
+              android_device_oneplus_larry \
+              android_device_oneplus_sm6375-common \
+              android_hardware_oplus \
+              android_kernel_oneplus_sm6375; do
+              echo "Checking LineageOS/${repo} @ ${branch}"
+              git ls-remote --exit-code --heads "https://github.com/LineageOS/${repo}.git" "${branch}" >/dev/null
+            done
           done
 
       - name: Validate build script
@@ -311,6 +315,9 @@ jobs:
       - name: Test GhostOS larry app integration script
         run: python3 -m unittest -v tests.test_ghostos_integration_script
 
-      - name: Show supported devices
+      - name: Show supported devices in both source baselines
         run: |
-          grep -E 'android_device_oneplus_(larry|oscaro)' manifests/ghostos-23.2.xml
+          for manifest in manifests/ghostos-23.2.xml manifests/ghostos-24.0.xml; do
+            echo "==> ${manifest}"
+            grep -E 'android_device_oneplus_(larry|oscaro)' "${manifest}"
+          done
