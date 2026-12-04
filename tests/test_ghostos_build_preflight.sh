@@ -111,4 +111,32 @@ grep -Fq "Syncing GhostOS device foundation" "$WORK/pass.log"
 grep -Fq "init " "$GHOSTOS_REPO_LOG"
 grep -Fq "sync " "$GHOSTOS_REPO_LOG"
 
+# Android 17 selection must initialize the matching LineageOS branch and install its pinned manifest.
+ANDROID17_TARGET="$WORK/android17-source"
+: > "$GHOSTOS_REPO_LOG"
+set +e
+GHOSTOS_ANDROID_VERSION=24.0 ANDROID_DIR="$ANDROID17_TARGET" DEVICE=larry JOBS=1 GHOSTOS_MIN_RAM_GIB=1 GHOSTOS_MIN_DISK_GB=1 \
+  bash "$ROOT/scripts/ghostos-build.sh" > "$WORK/android17.log" 2>&1
+status=$?
+set -e
+[[ "$status" -eq 23 ]] || {
+  echo "Expected Android 17 fake repo sync exit 23, got $status" >&2
+  cat "$WORK/android17.log" >&2
+  exit 1
+}
+grep -Fq "Initializing LineageOS 24.0 source tree" "$WORK/android17.log"
+grep -Fq "init -u https://github.com/LineageOS/android.git -b lineage-24.0 --git-lfs" "$GHOSTOS_REPO_LOG"
+test -f "$ANDROID17_TARGET/.repo/local_manifests/ghostos.xml"
+grep -Fq 'revision="c61f542b529d561e8b4e1d2dcf33027e437c3740"' "$ANDROID17_TARGET/.repo/local_manifests/ghostos.xml"
+
+# Reject unsupported source versions before creating a checkout or invoking repo.
+INVALID_TARGET="$WORK/android-unsupported"
+if GHOSTOS_ANDROID_VERSION=25.0 ANDROID_DIR="$INVALID_TARGET" DEVICE=larry \
+    bash "$ROOT/scripts/ghostos-build.sh" > "$WORK/version-invalid.log" 2>&1; then
+  echo "Build script unexpectedly accepted unsupported Android version" >&2
+  exit 1
+fi
+grep -Fq "GHOSTOS_ANDROID_VERSION must be 23.2 or 24.0" "$WORK/version-invalid.log"
+test ! -e "$INVALID_TARGET"
+
 echo "GhostOS Linux build-host preflight regression: RAM, disk and preflight pass paths verified"
