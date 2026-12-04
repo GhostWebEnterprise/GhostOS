@@ -3,16 +3,22 @@ set -euo pipefail
 
 DEVICE="${DEVICE:-larry}"
 JOBS="${JOBS:-$(nproc)}"
+GHOSTOS_ANDROID_VERSION="${GHOSTOS_ANDROID_VERSION:-23.2}"
+case "$GHOSTOS_ANDROID_VERSION" in
+  23.2|24.0) ;;
+  *) echo "ERROR: GHOSTOS_ANDROID_VERSION must be 23.2 or 24.0" >&2; exit 1 ;;
+esac
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-ANDROID_DIR="${ANDROID_DIR:-${GHOSTOS_ANDROID_DIR:-$ROOT/../ghostos-android23.2-larry}}"
-MANIFEST="$ROOT/manifests/ghostos-23.2.xml"
+ANDROID_DIR="${ANDROID_DIR:-${GHOSTOS_ANDROID_DIR:-$ROOT/../ghostos-android${GHOSTOS_ANDROID_VERSION}-larry}}"
+MANIFEST="$ROOT/manifests/ghostos-${GHOSTOS_ANDROID_VERSION}.xml"
+LINEAGE_BRANCH="lineage-${GHOSTOS_ANDROID_VERSION}"
 
 usage() {
-  echo "Usage: DEVICE=larry|oscaro JOBS=<n> $0"
+  echo "Usage: GHOSTOS_ANDROID_VERSION=23.2|24.0 DEVICE=larry|oscaro JOBS=<n> $0"
   echo
-  echo "This bootstrap uses the LineageOS 23.2 / Android 16 source baseline."
+  echo "This bootstrap uses LineageOS ${GHOSTOS_ANDROID_VERSION}."
+  echo "23.2 selects Android 16; 24.0 selects Android 17 / API 37."
   echo "No full product build, flashable image or physical-device boot is verified by this script."
-  echo "Android 17 migration is a separate bring-up gate."
 }
 
 command -v repo >/dev/null || { echo "ERROR: repo is required" >&2; exit 1; }
@@ -98,8 +104,8 @@ cd "$ANDROID_DIR"
 # A fresh checkout has no .repo/manifest.xml. Initialize it before creating
 # local_manifests; otherwise a new checkout incorrectly skips repo init.
 if [[ ! -f ".repo/manifest.xml" ]]; then
-  echo "==> Initializing LineageOS 23.2 source tree"
-  repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs
+  echo "==> Initializing LineageOS ${GHOSTOS_ANDROID_VERSION} source tree"
+  repo init -u https://github.com/LineageOS/android.git -b "$LINEAGE_BRANCH" --git-lfs
 fi
 
 mkdir -p ".repo/local_manifests"
