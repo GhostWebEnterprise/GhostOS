@@ -8,6 +8,10 @@ case "$GHOSTOS_ANDROID_VERSION" in
   23.2|24.0) ;;
   *) echo "ERROR: GHOSTOS_ANDROID_VERSION must be 23.2 or 24.0" >&2; exit 1 ;;
 esac
+if [[ "$GHOSTOS_ANDROID_VERSION" == "24.0" && "$DEVICE" != "larry" ]]; then
+  echo "ERROR: LineageOS 24.0 manifest currently supports DEVICE=larry only" >&2
+  exit 1
+fi
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 ANDROID_DIR="${ANDROID_DIR:-${GHOSTOS_ANDROID_DIR:-$ROOT/../ghostos-android${GHOSTOS_ANDROID_VERSION}-larry}}"
 MANIFEST="$ROOT/manifests/ghostos-${GHOSTOS_ANDROID_VERSION}.xml"
