@@ -129,6 +129,18 @@ grep -Fq "init -u https://github.com/LineageOS/android.git -b lineage-24.0 --git
 test -f "$ANDROID17_TARGET/.repo/local_manifests/ghostos.xml"
 grep -Fq 'revision="c61f542b529d561e8b4e1d2dcf33027e437c3740"' "$ANDROID17_TARGET/.repo/local_manifests/ghostos.xml"
 
+# Android 17 manifest contains larry-only device and vendor projects; reject oscaro before repo init.
+OSCARO_ANDROID17_TARGET="$WORK/android17-oscaro"
+: > "$GHOSTOS_REPO_LOG"
+if GHOSTOS_ANDROID_VERSION=24.0 ANDROID_DIR="$OSCARO_ANDROID17_TARGET" DEVICE=oscaro \
+    bash "$ROOT/scripts/ghostos-build.sh" > "$WORK/android17-oscaro.log" 2>&1; then
+  echo "Android 17 bootstrap unexpectedly accepted unsupported oscaro target" >&2
+  exit 1
+fi
+grep -Fq "LineageOS 24.0 manifest currently supports DEVICE=larry only" "$WORK/android17-oscaro.log"
+test ! -e "$OSCARO_ANDROID17_TARGET"
+test ! -s "$GHOSTOS_REPO_LOG"
+
 # Reject unsupported source versions before creating a checkout or invoking repo.
 INVALID_TARGET="$WORK/android-unsupported"
 if GHOSTOS_ANDROID_VERSION=25.0 ANDROID_DIR="$INVALID_TARGET" DEVICE=larry \
