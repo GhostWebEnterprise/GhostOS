@@ -151,4 +151,18 @@ fi
 grep -Fq "GHOSTOS_ANDROID_VERSION must be 23.2 or 24.0" "$WORK/version-invalid.log"
 test ! -e "$INVALID_TARGET"
 
+# Reject invalid or excessive worker counts before creating a checkout or invoking repo.
+for invalid_jobs in 0 -1 257 many; do
+  JOB_TARGET="$WORK/jobs-$invalid_jobs"
+  : > "$GHOSTOS_REPO_LOG"
+  if JOBS="$invalid_jobs" ANDROID_DIR="$JOB_TARGET" DEVICE=larry \
+      bash "$ROOT/scripts/ghostos-build.sh" > "$WORK/jobs-invalid.log" 2>&1; then
+    echo "Build script unexpectedly accepted invalid JOBS=$invalid_jobs" >&2
+    exit 1
+  fi
+  grep -Fq "JOBS must be an integer between 1 and 256" "$WORK/jobs-invalid.log"
+  test ! -e "$JOB_TARGET"
+  test ! -s "$GHOSTOS_REPO_LOG"
+done
+
 echo "GhostOS Linux build-host preflight regression: RAM, disk and preflight pass paths verified"
