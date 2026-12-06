@@ -8,6 +8,12 @@ case "$GHOSTOS_ANDROID_VERSION" in
   23.2|24.0) ;;
   *) echo "ERROR: GHOSTOS_ANDROID_VERSION must be 23.2 or 24.0" >&2; exit 1 ;;
 esac
+# Validate the worker count before any checkout directory or repo operation.
+# This prevents accidental -j0 and unreasonable values from reaching repo/Soong.
+if [[ ! "$JOBS" =~ ^[1-9][0-9]{0,2}$ ]] || (( JOBS > 256 )); then
+  echo "ERROR: JOBS must be an integer between 1 and 256" >&2
+  exit 1
+fi
 if [[ "$GHOSTOS_ANDROID_VERSION" == "24.0" && "$DEVICE" != "larry" ]]; then
   echo "ERROR: LineageOS 24.0 manifest currently supports DEVICE=larry only" >&2
   exit 1
