@@ -165,4 +165,29 @@ for invalid_jobs in 0 -1 257 many; do
   test ! -s "$GHOSTOS_REPO_LOG"
 done
 
-echo "GhostOS Linux build-host preflight regression: RAM, disk and preflight pass paths verified"
+# Reject invalid configured minimums before probing the host or invoking repo.
+# Zero, negative and non-numeric limits must never be treated as valid capacity.
+for invalid_minimum in 0 -1 many; do
+  RAM_TARGET="$WORK/min-ram-$invalid_minimum"
+  : > "$GHOSTOS_REPO_LOG"
+  if GHOSTOS_MIN_RAM_GIB="$invalid_minimum" ANDROID_DIR="$RAM_TARGET" DEVICE=larry \
+      bash "$ROOT/scripts/ghostos-build.sh" > "$WORK/min-ram-invalid.log" 2>&1; then
+    echo "Build script unexpectedly accepted GHOSTOS_MIN_RAM_GIB=$invalid_minimum" >&2
+    exit 1
+  fi
+  grep -Fq "GHOSTOS_MIN_RAM_GIB must be a positive integer" "$WORK/min-ram-invalid.log"
+  test ! -e "$RAM_TARGET"
+  test ! -s "$GHOSTOS_REPO_LOG"
+
+  DISK_TARGET="$WORK/min-disk-$invalid_minimum"
+  if GHOSTOS_MIN_DISK_GB="$invalid_minimum" ANDROID_DIR="$DISK_TARGET" DEVICE=larry \
+      bash "$ROOT/scripts/ghostos-build.sh" > "$WORK/min-disk-invalid.log" 2>&1; then
+    echo "Build script unexpectedly accepted GHOSTOS_MIN_DISK_GB=$invalid_minimum" >&2
+    exit 1
+  fi
+  grep -Fq "GHOSTOS_MIN_DISK_GB must be a positive integer" "$WORK/min-disk-invalid.log"
+  test ! -e "$DISK_TARGET"
+  test ! -s "$GHOSTOS_REPO_LOG"
+done
+
+echo "GhostOS Linux build-host preflight regression: RAM, disk, minimums and preflight pass paths verified"
