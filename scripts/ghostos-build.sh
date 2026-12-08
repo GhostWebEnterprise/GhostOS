@@ -66,10 +66,20 @@ MIN_DISK_GB="${GHOSTOS_MIN_DISK_GB:-400}"
   echo "ERROR: GHOSTOS_MIN_RAM_GIB must be a positive integer" >&2
   exit 1
 }
+# Bound decimal input before Bash arithmetic: oversized values can overflow
+# signed integers and turn a fail-closed capacity threshold into a negative one.
+if (( ${#MIN_RAM_GIB} > 6 )); then
+  echo "ERROR: GHOSTOS_MIN_RAM_GIB must not exceed 999999" >&2
+  exit 1
+fi
 [[ "$MIN_DISK_GB" =~ ^[1-9][0-9]*$ ]] || {
   echo "ERROR: GHOSTOS_MIN_DISK_GB must be a positive integer" >&2
   exit 1
 }
+if (( ${#MIN_DISK_GB} > 6 )); then
+  echo "ERROR: GHOSTOS_MIN_DISK_GB must not exceed 999999" >&2
+  exit 1
+fi
 [[ -r /proc/meminfo ]] || {
   echo "ERROR: Linux /proc/meminfo is required; run the Android build on a Linux host" >&2
   exit 1
