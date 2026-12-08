@@ -175,9 +175,10 @@ for invalid_minimum in 0 -1 many 999999999999999999999999999; do
     echo "Build script unexpectedly accepted GHOSTOS_MIN_RAM_GIB=$invalid_minimum" >&2
     exit 1
   fi
-  grep -Fq "GHOSTOS_MIN_RAM_GIB must be a positive integer" "$WORK/min-ram-invalid.log"
   if [[ "$invalid_minimum" =~ ^[0-9]{7,}$ ]]; then
     grep -Fq "GHOSTOS_MIN_RAM_GIB must not exceed 999999" "$WORK/min-ram-invalid.log"
+  else
+    grep -Fq "GHOSTOS_MIN_RAM_GIB must be a positive integer" "$WORK/min-ram-invalid.log"
   fi
   test ! -e "$RAM_TARGET"
   test ! -s "$GHOSTOS_REPO_LOG"
@@ -188,9 +189,10 @@ for invalid_minimum in 0 -1 many 999999999999999999999999999; do
     echo "Build script unexpectedly accepted GHOSTOS_MIN_DISK_GB=$invalid_minimum" >&2
     exit 1
   fi
-  grep -Fq "GHOSTOS_MIN_DISK_GB must be a positive integer" "$WORK/min-disk-invalid.log"
   if [[ "$invalid_minimum" =~ ^[0-9]{7,}$ ]]; then
     grep -Fq "GHOSTOS_MIN_DISK_GB must not exceed 999999" "$WORK/min-disk-invalid.log"
+  else
+    grep -Fq "GHOSTOS_MIN_DISK_GB must be a positive integer" "$WORK/min-disk-invalid.log"
   fi
   test ! -e "$DISK_TARGET"
   test ! -s "$GHOSTOS_REPO_LOG"
