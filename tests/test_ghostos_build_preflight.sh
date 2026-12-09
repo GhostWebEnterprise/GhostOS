@@ -43,12 +43,12 @@ test ! -s "$GHOSTOS_REPO_LOG"
 
 # Insufficient disk must fail before creating the source directory or invoking repo.
 DISK_TARGET="$WORK/disk-too-small"
-if ANDROID_DIR="$DISK_TARGET" DEVICE=larry GHOSTOS_MIN_RAM_GIB=1 GHOSTOS_MIN_DISK_GB=999999999 \
+if ANDROID_DIR="$DISK_TARGET" DEVICE=larry GHOSTOS_MIN_RAM_GIB=1 GHOSTOS_MIN_DISK_GB=999999 \
     bash "$ROOT/scripts/ghostos-build.sh" > "$WORK/disk.log" 2>&1; then
   echo "Build preflight unexpectedly accepted insufficient disk" >&2
   exit 1
 fi
-grep -Fq "requires at least 999999999 GB free disk" "$WORK/disk.log"
+grep -Fq "requires at least 999999 GB free disk" "$WORK/disk.log"
 test ! -e "$DISK_TARGET"
 test ! -s "$GHOSTOS_REPO_LOG"
 
