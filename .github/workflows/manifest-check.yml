@@ -23,6 +23,7 @@ on:
     branches:
       - main
     paths:
+      - 'ghostos/security_center/**'
       - 'manifests/**'
       - 'scripts/**'
       - 'ghostos/ghostmode/**'
