@@ -38,6 +38,10 @@ public final class MainActivity extends Activity {
     private static final String SETTING_ALWAYS_ON_VPN_LOCKDOWN = "always_on_vpn_lockdown";
     private static final String ACTION_SYSTEM_UPDATE_SETTINGS = "android.settings.SYSTEM_UPDATE_SETTINGS";
 
+    private ConnectivityManager connectivityManager;
+    private ConnectivityManager.NetworkCallback vpnNetworkCallback;
+    private TextView vpnStatusValue;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -49,6 +53,62 @@ public final class MainActivity extends Activity {
         super.onResume();
         // Recreate the snapshot after returning from Android VPN settings.
         setContentView(buildContent());
+        registerVpnNetworkObserver();
+    }
+
+    @Override
+    protected void onPause() {
+        unregisterVpnNetworkObserver();
+        super.onPause();
+    }
+
+    private void registerVpnNetworkObserver() {
+        connectivityManager = (ConnectivityManager)
+                getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (connectivityManager == null || vpnNetworkCallback != null) return;
+
+        vpnNetworkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(Network network) {
+                refreshVpnStatusOnUiThread();
+            }
+
+            @Override
+            public void onLost(Network network) {
+                refreshVpnStatusOnUiThread();
+            }
+
+            @Override
+            public void onCapabilitiesChanged(
+                    Network network, NetworkCapabilities capabilities) {
+                refreshVpnStatusOnUiThread();
+            }
+        };
+        try {
+            connectivityManager.registerDefaultNetworkCallback(vpnNetworkCallback);
+        } catch (RuntimeException error) {
+            // Status remains a point-in-time snapshot if observation is unavailable.
+            vpnNetworkCallback = null;
+        }
+    }
+
+    private void unregisterVpnNetworkObserver() {
+        if (connectivityManager == null || vpnNetworkCallback == null) return;
+        try {
+            connectivityManager.unregisterNetworkCallback(vpnNetworkCallback);
+        } catch (RuntimeException ignored) {
+            // The callback may already have been removed by the platform.
+        } finally {
+            vpnNetworkCallback = null;
+        }
+    }
+
+    private void refreshVpnStatusOnUiThread() {
+        runOnUiThread(() -> {
+            if (vpnStatusValue != null) {
+                vpnStatusValue.setText(vpnStatus());
+            }
+        });
     }
 
     private View buildContent() {
@@ -103,7 +163,7 @@ public final class MainActivity extends Activity {
         root.addView(privacyButton, privacyParams);
         privacyButton.setOnClickListener(v -> openPrivacyCenter());
 
-        addCard(root, "NETWORK PROTECTION", vpnStatus(), "A VPN transport on the default network does not prove all-app coverage, provider identity or lockdown is active.");
+        addCard(root, "NETWORK PROTECTION", vpnStatus(), "Live default-network observation while this screen is visible. A VPN transport does not prove all-app coverage, provider identity or lockdown is active.");
         addCard(root, "VPN LOCKDOWN", vpnLockdownStatus(), "Read-only Android Settings.Secure configuration. This does not prove VPN connectivity, provider identity, all-app coverage or lockdown allowlist contents.");
         addCard(root, "DEVICE INTEGRITY", bootIntegrityStatus(), "Platform-reported boot properties only. Green/locked is not independent vbmeta signature verification.");
         addCard(root, "DEVICE CAPABILITIES", deviceCapabilitiesStatus(), "Read-only PackageManager feature flags. Presence does not prove runtime health or secure configuration.");
@@ -342,6 +402,7 @@ public final class MainActivity extends Activity {
         root.addView(card, cardParams);
         card.addView(text(heading, 10, ACCENT, true));
         TextView valueView = text(value, 17, PRIMARY, true);
+        if ("NETWORK PROTECTION".equals(heading)) vpnStatusValue = valueView;
         LinearLayout.LayoutParams valueParams = params(-1, -2);
         valueParams.topMargin = dp(8);
         card.addView(valueView, valueParams);
