@@ -23,6 +23,19 @@ class SecurityCenterAndroidModuleTests(unittest.TestCase):
         self.assertNotIn('QUERY_ALL_PACKAGES', manifest)
         self.assertNotIn('BIND_VPN_SERVICE', manifest)
 
+    def test_vpn_network_observer_follows_activity_lifecycle_and_fails_safely(self):
+        source = (APP / "src/org/ghostos/securitycenter/MainActivity.java").read_text(encoding="utf-8")
+        self.assertIn("registerDefaultNetworkCallback(vpnNetworkCallback)", source)
+        self.assertIn("unregisterNetworkCallback(vpnNetworkCallback)", source)
+        self.assertIn("registerVpnNetworkObserver();", source)
+        self.assertIn("unregisterVpnNetworkObserver();", source)
+        self.assertIn("vpnNetworkCallback != null", source)
+        self.assertIn("vpnNetworkCallback = null;", source)
+        self.assertIn("catch (RuntimeException error)", source)
+        self.assertIn("catch (RuntimeException ignored)", source)
+        self.assertIn("refreshVpnStatusOnUiThread()", source)
+        self.assertIn("runOnUiThread(", source)
+
     def test_device_capabilities_use_package_manager_feature_flags(self):
         source = (APP / "src/org/ghostos/securitycenter/MainActivity.java").read_text(encoding="utf-8")
         self.assertIn("getPackageManager()", source)
