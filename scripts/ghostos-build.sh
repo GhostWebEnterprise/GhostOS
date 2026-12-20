@@ -140,12 +140,17 @@ else
   echo "==> Skipping larry-only GhostOS app overlay for $DEVICE"
 fi
 
-echo "==> Preparing $DEVICE"
+echo "==> Selecting GhostOS product"
 source build/envsetup.sh
-breakfast "$DEVICE"
+if [[ "$DEVICE" == "larry" ]]; then
+  lunch ghostos_larry-userdebug
+else
+  echo "ERROR: no dedicated GhostOS product target is defined for $DEVICE" >&2
+  exit 1
+fi
 
 echo "==> Building $DEVICE"
-# LineageOS provides the device build target; run the standard release target.
+# Build the selected GhostOS product; do not fall back to lineage_larry.
 m bacon
 
 echo "==> Build completed for $DEVICE"
