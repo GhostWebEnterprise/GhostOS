@@ -10,8 +10,13 @@ if [[ "$DEVICE" != "larry" ]]; then
   exit 2
 fi
 
-DEVICE_MK="$ANDROID_DIR/device/oneplus/larry/device.mk"
+DEVICE_PATH="$ANDROID_DIR/device/oneplus/larry"
+DEVICE_MK="$DEVICE_PATH/device.mk"
+PRODUCTS_MK="$DEVICE_PATH/AndroidProducts.mk"
+GHOSTOS_PRODUCT="$DEVICE_PATH/ghostos_larry.mk"
 [[ -f "$DEVICE_MK" ]] || { echo "ERROR: missing larry device makefile: $DEVICE_MK" >&2; exit 1; }
+[[ -f "$PRODUCTS_MK" ]] || { echo "ERROR: missing larry AndroidProducts.mk: $PRODUCTS_MK" >&2; exit 1; }
+[[ -f "$DEVICE_PATH/lineage_larry.mk" ]] || { echo "ERROR: missing upstream lineage_larry.mk product" >&2; exit 1; }
 [[ -f "$ROOT/packages/apps/GhostOSSecurityCenter/Android.bp" ]] || { echo "ERROR: Security Center Soong module is missing" >&2; exit 1; }
 [[ -f "$ROOT/packages/apps/GhostOSAuditor/Android.bp" ]] || { echo "ERROR: GhostOS Auditor Soong module is missing" >&2; exit 1; }
 [[ -f "$ROOT/packages/apps/GhostOSPrivacyCenter/Android.bp" ]] || { echo "ERROR: GhostOS Privacy Center Soong module is missing" >&2; exit 1; }
@@ -31,8 +36,30 @@ $(call inherit-product, vendor/ghostos/config.mk)
 EOF
 fi
 
+# Register a distinct lunch target instead of silently building lineage_larry.
+# The GhostOS product inherits the exact pinned upstream device product and
+# changes only the product identity; device/vendor configuration stays upstream.
+cat > "$GHOSTOS_PRODUCT" <<'EOF'
+# GhostOS product identity layered on the pinned LineageOS larry product.
+$(call inherit-product, $(LOCAL_DIR)/lineage_larry.mk)
+
+PRODUCT_NAME := ghostos_larry
+PRODUCT_DEVICE := larry
+EOF
+
+if ! grep -Fq '$(LOCAL_DIR)/ghostos_larry.mk' "$PRODUCTS_MK"; then
+  cat >> "$PRODUCTS_MK" <<'EOF'
+
+# GhostOS larry product target.
+PRODUCT_MAKEFILES += \
+    $(LOCAL_DIR)/ghostos_larry.mk
+EOF
+fi
+
 grep -Fq 'inherit-product, vendor/ghostos/config.mk' "$DEVICE_MK"
 grep -Fq 'GhostOSSecurityCenter' "$ANDROID_DIR/vendor/ghostos/config.mk"
 grep -Fq 'GhostOSAuditor' "$ANDROID_DIR/vendor/ghostos/config.mk"
 grep -Fq 'GhostOSPrivacyCenter' "$ANDROID_DIR/vendor/ghostos/config.mk"
-echo "GhostOS Security Center and Auditor integrated into the larry product configuration."
+grep -Fq 'PRODUCT_NAME := ghostos_larry' "$GHOSTOS_PRODUCT"
+grep -Fq '$(LOCAL_DIR)/ghostos_larry.mk' "$PRODUCTS_MK"
+echo "GhostOS apps and ghostos_larry lunch target integrated into the larry product configuration."
