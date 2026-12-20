@@ -39,13 +39,20 @@ fi
 # Register a distinct lunch target instead of silently building lineage_larry.
 # The GhostOS product inherits the exact pinned upstream device product and
 # changes only the product identity; device/vendor configuration stays upstream.
-cat > "$GHOSTOS_PRODUCT" <<'EOF'
+PRODUCT_TMP="$GHOSTOS_PRODUCT.ghostos-tmp"
+cat > "$PRODUCT_TMP" <<'EOF'
 # GhostOS product identity layered on the pinned LineageOS larry product.
-$(call inherit-product, $(LOCAL_DIR)/lineage_larry.mk)
+$(call inherit-product, device/oneplus/larry/lineage_larry.mk)
 
 PRODUCT_NAME := ghostos_larry
 PRODUCT_DEVICE := larry
 EOF
+if [[ -e "$GHOSTOS_PRODUCT" ]] && ! cmp -s "$PRODUCT_TMP" "$GHOSTOS_PRODUCT"; then
+  rm -f "$PRODUCT_TMP"
+  echo "ERROR: refusing to overwrite an existing non-GhostOS product file: $GHOSTOS_PRODUCT" >&2
+  exit 1
+fi
+mv "$PRODUCT_TMP" "$GHOSTOS_PRODUCT"
 
 if ! grep -Fq '$(LOCAL_DIR)/ghostos_larry.mk' "$PRODUCTS_MK"; then
   cat >> "$PRODUCTS_MK" <<'EOF'
