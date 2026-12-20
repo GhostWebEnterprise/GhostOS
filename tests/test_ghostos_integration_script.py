@@ -47,7 +47,7 @@ class GhostOSIntegrationScriptTests(unittest.TestCase):
         products = (self.android / "device/oneplus/larry/AndroidProducts.mk").read_text(encoding="utf-8")
         ghostos_product = (self.android / "device/oneplus/larry/ghostos_larry.mk").read_text(encoding="utf-8")
         self.assertIn("$(LOCAL_DIR)/ghostos_larry.mk", products)
-        self.assertIn("inherit-product, $(LOCAL_DIR)/lineage_larry.mk", ghostos_product)
+        self.assertIn("inherit-product, device/oneplus/larry/lineage_larry.mk", ghostos_product)
         self.assertIn("PRODUCT_NAME := ghostos_larry", ghostos_product)
         self.assertIn("PRODUCT_DEVICE := larry", ghostos_product)
 
@@ -60,6 +60,13 @@ class GhostOSIntegrationScriptTests(unittest.TestCase):
         self.assertEqual(device_mk.count("inherit-product, vendor/ghostos/config.mk"), 1)
         products = (self.android / "device/oneplus/larry/AndroidProducts.mk").read_text(encoding="utf-8")
         self.assertEqual(products.count("$(LOCAL_DIR)/ghostos_larry.mk"), 1)
+
+
+    def test_build_selects_only_the_dedicated_ghostos_product(self):
+        build_script = (ROOT / "scripts/ghostos-build.sh").read_text(encoding="utf-8")
+        self.assertIn("lunch ghostos_larry-userdebug", build_script)
+        self.assertNotIn('breakfast "$DEVICE"', build_script)
+        self.assertIn('PRODUCT_NAME := ghostos_larry', (ROOT / "scripts/integrate-ghostos-apps.sh").read_text(encoding="utf-8"))
 
     def test_other_devices_fail_explicitly(self):
         result = self.run_script(device="oscaro")
