@@ -15,6 +15,14 @@ class GhostOSIntegrationScriptTests(unittest.TestCase):
         device = self.android / "device/oneplus/larry"
         device.mkdir(parents=True)
         (device / "device.mk").write_text("# upstream larry device config\n", encoding="utf-8")
+        (device / "AndroidProducts.mk").write_text(
+            "PRODUCT_MAKEFILES := \\\n    $(LOCAL_DIR)/lineage_larry.mk\n",
+            encoding="utf-8",
+        )
+        (device / "lineage_larry.mk").write_text(
+            "PRODUCT_NAME := lineage_larry\nPRODUCT_DEVICE := larry\n",
+            encoding="utf-8",
+        )
 
     def tearDown(self):
         self.temp.cleanup()
@@ -36,6 +44,12 @@ class GhostOSIntegrationScriptTests(unittest.TestCase):
         self.assertIn("GhostOSPrivacyCenter", config)
         device_mk = (self.android / "device/oneplus/larry/device.mk").read_text(encoding="utf-8")
         self.assertIn("inherit-product, vendor/ghostos/config.mk", device_mk)
+        products = (self.android / "device/oneplus/larry/AndroidProducts.mk").read_text(encoding="utf-8")
+        ghostos_product = (self.android / "device/oneplus/larry/ghostos_larry.mk").read_text(encoding="utf-8")
+        self.assertIn("$(LOCAL_DIR)/ghostos_larry.mk", products)
+        self.assertIn("inherit-product, $(LOCAL_DIR)/lineage_larry.mk", ghostos_product)
+        self.assertIn("PRODUCT_NAME := ghostos_larry", ghostos_product)
+        self.assertIn("PRODUCT_DEVICE := larry", ghostos_product)
 
     def test_integration_is_idempotent(self):
         first = self.run_script()
@@ -44,6 +58,8 @@ class GhostOSIntegrationScriptTests(unittest.TestCase):
         self.assertEqual(second.returncode, 0, second.stderr)
         device_mk = (self.android / "device/oneplus/larry/device.mk").read_text(encoding="utf-8")
         self.assertEqual(device_mk.count("inherit-product, vendor/ghostos/config.mk"), 1)
+        products = (self.android / "device/oneplus/larry/AndroidProducts.mk").read_text(encoding="utf-8")
+        self.assertEqual(products.count("$(LOCAL_DIR)/ghostos_larry.mk"), 1)
 
     def test_other_devices_fail_explicitly(self):
         result = self.run_script(device="oscaro")
