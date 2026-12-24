@@ -24,7 +24,7 @@ export GHOSTOS_REPO_LOG="$WORK/repo.log"
 
 # The default checkout location must be outside the repository.
 grep -Fq 'ghostos-android${GHOSTOS_ANDROID_VERSION}-larry' "$ROOT/scripts/ghostos-build.sh"
-grep -Fq 'GHOSTOS_ANDROID_VERSION="${GHOSTOS_ANDROID_VERSION:-23.2}"' "$ROOT/scripts/ghostos-build.sh"
+grep -Fq 'GHOSTOS_ANDROID_VERSION="${GHOSTOS_ANDROID_VERSION:-24.0}"' "$ROOT/scripts/ghostos-build.sh"
 if grep -Fq 'ANDROID_DIR="${ANDROID_DIR:-$ROOT/android}"' "$ROOT/scripts/ghostos-build.sh"; then
   echo "Default Android source directory is inside GhostOS" >&2
   exit 1
