@@ -87,7 +87,7 @@ set -e
   exit 1
 }
 grep -Fq "Host preflight passed:" "$WORK/disk-400.log"
-grep -Fq "Initializing LineageOS 23.2 source tree" "$WORK/disk-400.log"
+grep -Fq "Initializing LineageOS 24.0 source tree" "$WORK/disk-400.log"
 grep -Fq "init " "$GHOSTOS_REPO_LOG"
 grep -Fq "sync " "$GHOSTOS_REPO_LOG"
 rm "$WORK/bin/df"
@@ -106,7 +106,7 @@ set -e
   exit 1
 }
 grep -Fq "Host preflight passed:" "$WORK/pass.log"
-grep -Fq "Initializing LineageOS 23.2 source tree" "$WORK/pass.log"
+grep -Fq "Initializing LineageOS 24.0 source tree" "$WORK/pass.log"
 grep -Fq "Syncing GhostOS device foundation" "$WORK/pass.log"
 grep -Fq "init " "$GHOSTOS_REPO_LOG"
 grep -Fq "sync " "$GHOSTOS_REPO_LOG"
