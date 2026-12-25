@@ -62,6 +62,18 @@ class GhostOSIntegrationScriptTests(unittest.TestCase):
         self.assertEqual(products.count("$(LOCAL_DIR)/ghostos_larry.mk"), 1)
 
 
+    def test_conflicting_overlay_file_is_rejected_without_overwrite(self):
+        target = self.android / "packages/apps/GhostOSSecurityCenter/Android.bp"
+        target.parent.mkdir(parents=True)
+        target.write_text("upstream-owned-content\\n", encoding="utf-8")
+
+        result = self.run_script()
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("refusing to overwrite conflicting Android source file", result.stderr)
+        self.assertEqual(target.read_text(encoding="utf-8"), "upstream-owned-content\\n")
+        self.assertFalse((self.android / "vendor/ghostos/config.mk").exists())
+
     def test_build_selects_only_the_dedicated_ghostos_product(self):
         build_script = (ROOT / "scripts/ghostos-build.sh").read_text(encoding="utf-8")
         self.assertIn("lunch ghostos_larry-userdebug", build_script)
