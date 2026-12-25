@@ -22,6 +22,34 @@ GHOSTOS_PRODUCT="$DEVICE_PATH/ghostos_larry.mk"
 [[ -f "$ROOT/packages/apps/GhostOSPrivacyCenter/Android.bp" ]] || { echo "ERROR: GhostOS Privacy Center Soong module is missing" >&2; exit 1; }
 [[ -f "$ROOT/vendor/ghostos/config.mk" ]] || { echo "ERROR: GhostOS product config is missing" >&2; exit 1; }
 
+# Preflight every overlay file before changing the Android source tree.
+# Re-running is safe when an existing file is byte-identical; conflicting
+# upstream/local content is never silently overwritten by cp.
+check_overlay_conflicts() {
+  local source_dir="$1"
+  local destination_dir="$2"
+  local source_file relative_path destination_file
+  while IFS= read -r -d '' source_file; do
+    relative_path="${source_file#"$source_dir"/}"
+    destination_file="$destination_dir/$relative_path"
+    if [[ -e "$destination_file" || -L "$destination_file" ]]; then
+      if [[ ! -f "$destination_file" ]] || ! cmp -s "$source_file" "$destination_file"; then
+        echo "ERROR: refusing to overwrite conflicting Android source file: $destination_file" >&2
+        return 1
+      fi
+    fi
+  done < <(find "$source_dir" -type f -print0)
+}
+check_overlay_conflicts "$ROOT/packages/apps/GhostOSSecurityCenter" "$ANDROID_DIR/packages/apps/GhostOSSecurityCenter"
+check_overlay_conflicts "$ROOT/packages/apps/GhostOSAuditor" "$ANDROID_DIR/packages/apps/GhostOSAuditor"
+check_overlay_conflicts "$ROOT/packages/apps/GhostOSPrivacyCenter" "$ANDROID_DIR/packages/apps/GhostOSPrivacyCenter"
+if [[ -e "$ANDROID_DIR/vendor/ghostos/config.mk" || -L "$ANDROID_DIR/vendor/ghostos/config.mk" ]]; then
+  if [[ ! -f "$ANDROID_DIR/vendor/ghostos/config.mk" ]] || ! cmp -s "$ROOT/vendor/ghostos/config.mk" "$ANDROID_DIR/vendor/ghostos/config.mk"; then
+    echo "ERROR: refusing to overwrite conflicting Android source file: $ANDROID_DIR/vendor/ghostos/config.mk" >&2
+    exit 1
+  fi
+fi
+
 mkdir -p "$ANDROID_DIR/packages/apps/GhostOSSecurityCenter" "$ANDROID_DIR/packages/apps/GhostOSAuditor" "$ANDROID_DIR/packages/apps/GhostOSPrivacyCenter" "$ANDROID_DIR/vendor/ghostos"
 cp -a "$ROOT/packages/apps/GhostOSSecurityCenter/." "$ANDROID_DIR/packages/apps/GhostOSSecurityCenter/"
 cp -a "$ROOT/packages/apps/GhostOSAuditor/." "$ANDROID_DIR/packages/apps/GhostOSAuditor/"
