@@ -50,6 +50,29 @@ if [[ -e "$ANDROID_DIR/vendor/ghostos/config.mk" || -L "$ANDROID_DIR/vendor/ghos
   fi
 fi
 
+# Validate the product target and temporary path before the first source-tree
+# mutation. A conflicting product must not leave copied apps or edited makefiles
+# behind, and a pre-existing temp path (especially a symlink) must never be
+# followed by the redirection below.
+PRODUCT_TMP="$GHOSTOS_PRODUCT.ghostos-tmp"
+if [[ -e "$GHOSTOS_PRODUCT" || -L "$GHOSTOS_PRODUCT" ]]; then
+  if [[ ! -f "$GHOSTOS_PRODUCT" ]] || ! cmp -s \
+      <(printf '%s\\n' \
+        '# GhostOS product identity layered on the pinned LineageOS larry product.' \
+        '$(call inherit-product, device/oneplus/larry/lineage_larry.mk)' \
+        '' \
+        'PRODUCT_NAME := ghostos_larry' \
+        'PRODUCT_DEVICE := larry') \
+      "$GHOSTOS_PRODUCT"; then
+    echo "ERROR: refusing to overwrite an existing non-GhostOS product file: $GHOSTOS_PRODUCT" >&2
+    exit 1
+  fi
+fi
+if [[ -e "$PRODUCT_TMP" || -L "$PRODUCT_TMP" ]]; then
+  echo "ERROR: refusing to use an existing GhostOS product temporary path: $PRODUCT_TMP" >&2
+  exit 1
+fi
+
 mkdir -p "$ANDROID_DIR/packages/apps/GhostOSSecurityCenter" "$ANDROID_DIR/packages/apps/GhostOSAuditor" "$ANDROID_DIR/packages/apps/GhostOSPrivacyCenter" "$ANDROID_DIR/vendor/ghostos"
 cp -a "$ROOT/packages/apps/GhostOSSecurityCenter/." "$ANDROID_DIR/packages/apps/GhostOSSecurityCenter/"
 cp -a "$ROOT/packages/apps/GhostOSAuditor/." "$ANDROID_DIR/packages/apps/GhostOSAuditor/"
@@ -67,7 +90,6 @@ fi
 # Register a distinct lunch target instead of silently building lineage_larry.
 # The GhostOS product inherits the exact pinned upstream device product and
 # changes only the product identity; device/vendor configuration stays upstream.
-PRODUCT_TMP="$GHOSTOS_PRODUCT.ghostos-tmp"
 cat > "$PRODUCT_TMP" <<'EOF'
 # GhostOS product identity layered on the pinned LineageOS larry product.
 $(call inherit-product, device/oneplus/larry/lineage_larry.mk)
@@ -75,11 +97,6 @@ $(call inherit-product, device/oneplus/larry/lineage_larry.mk)
 PRODUCT_NAME := ghostos_larry
 PRODUCT_DEVICE := larry
 EOF
-if [[ -e "$GHOSTOS_PRODUCT" ]] && ! cmp -s "$PRODUCT_TMP" "$GHOSTOS_PRODUCT"; then
-  rm -f "$PRODUCT_TMP"
-  echo "ERROR: refusing to overwrite an existing non-GhostOS product file: $GHOSTOS_PRODUCT" >&2
-  exit 1
-fi
 mv "$PRODUCT_TMP" "$GHOSTOS_PRODUCT"
 
 if ! grep -Fq '$(LOCAL_DIR)/ghostos_larry.mk' "$PRODUCTS_MK"; then
