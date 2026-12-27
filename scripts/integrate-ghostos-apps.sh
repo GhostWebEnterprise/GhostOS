@@ -55,15 +55,17 @@ fi
 # behind, and a pre-existing temp path (especially a symlink) must never be
 # followed by the redirection below.
 PRODUCT_TMP="$GHOSTOS_PRODUCT.ghostos-tmp"
-if [[ -e "$GHOSTOS_PRODUCT" || -L "$GHOSTOS_PRODUCT" ]]; then
-  if [[ ! -f "$GHOSTOS_PRODUCT" ]] || ! cmp -s "$GHOSTOS_PRODUCT" <(cat <<'EOF'
+EXPECTED_PRODUCT="$(mktemp)"
+trap 'rm -f "$EXPECTED_PRODUCT"' EXIT
+cat > "$EXPECTED_PRODUCT" <<'EOF'
 # GhostOS product identity layered on the pinned LineageOS larry product.
 $(call inherit-product, device/oneplus/larry/lineage_larry.mk)
 
 PRODUCT_NAME := ghostos_larry
 PRODUCT_DEVICE := larry
 EOF
-  ); then
+if [[ -e "$GHOSTOS_PRODUCT" || -L "$GHOSTOS_PRODUCT" ]]; then
+  if [[ ! -f "$GHOSTOS_PRODUCT" || -L "$GHOSTOS_PRODUCT" ]] || ! cmp -s "$EXPECTED_PRODUCT" "$GHOSTOS_PRODUCT"; then
     echo "ERROR: refusing to overwrite an existing non-GhostOS product file: $GHOSTOS_PRODUCT" >&2
     exit 1
   fi
