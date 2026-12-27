@@ -74,6 +74,42 @@ class GhostOSIntegrationScriptTests(unittest.TestCase):
         self.assertEqual(target.read_text(encoding="utf-8"), "upstream-owned-content\\n")
         self.assertFalse((self.android / "vendor/ghostos/config.mk").exists())
 
+    def test_conflicting_product_is_rejected_before_any_source_tree_mutation(self):
+        device = self.android / "device/oneplus/larry"
+        device_mk = device / "device.mk"
+        products_mk = device / "AndroidProducts.mk"
+        original_device = device_mk.read_text(encoding="utf-8")
+        original_products = products_mk.read_text(encoding="utf-8")
+        product = device / "ghostos_larry.mk"
+        product.write_text("PRODUCT_NAME := unrelated_product\\n", encoding="utf-8")
+
+        result = self.run_script()
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("refusing to overwrite an existing non-GhostOS product file", result.stderr)
+        self.assertEqual(device_mk.read_text(encoding="utf-8"), original_device)
+        self.assertEqual(products_mk.read_text(encoding="utf-8"), original_products)
+        self.assertEqual(product.read_text(encoding="utf-8"), "PRODUCT_NAME := unrelated_product\\n")
+        self.assertFalse((self.android / "packages/apps/GhostOSSecurityCenter").exists())
+        self.assertFalse((self.android / "vendor/ghostos/config.mk").exists())
+        self.assertFalse(Path(str(product) + ".ghostos-tmp").exists())
+
+    def test_existing_product_temp_symlink_is_rejected_without_following_it(self):
+        device = self.android / "device/oneplus/larry"
+        product_tmp = device / "ghostos_larry.mk.ghostos-tmp"
+        sentinel = self.android / "sentinel.txt"
+        sentinel.write_text("preserve me\\n", encoding="utf-8")
+        product_tmp.symlink_to(sentinel)
+
+        result = self.run_script()
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("refusing to use an existing GhostOS product temporary path", result.stderr)
+        self.assertEqual(sentinel.read_text(encoding="utf-8"), "preserve me\\n")
+        self.assertTrue(product_tmp.is_symlink())
+        self.assertFalse((self.android / "packages/apps/GhostOSSecurityCenter").exists())
+        self.assertFalse((self.android / "vendor/ghostos/config.mk").exists())
+
     def test_build_selects_only_the_dedicated_ghostos_product(self):
         build_script = (ROOT / "scripts/ghostos-build.sh").read_text(encoding="utf-8")
         self.assertIn("lunch ghostos_larry-userdebug", build_script)
