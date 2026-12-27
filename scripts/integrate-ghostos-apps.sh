@@ -56,14 +56,14 @@ fi
 # followed by the redirection below.
 PRODUCT_TMP="$GHOSTOS_PRODUCT.ghostos-tmp"
 if [[ -e "$GHOSTOS_PRODUCT" || -L "$GHOSTOS_PRODUCT" ]]; then
-  if [[ ! -f "$GHOSTOS_PRODUCT" ]] || ! cmp -s \
-      <(printf '%s\\n' \
-        '# GhostOS product identity layered on the pinned LineageOS larry product.' \
-        '$(call inherit-product, device/oneplus/larry/lineage_larry.mk)' \
-        '' \
-        'PRODUCT_NAME := ghostos_larry' \
-        'PRODUCT_DEVICE := larry') \
-      "$GHOSTOS_PRODUCT"; then
+  if [[ ! -f "$GHOSTOS_PRODUCT" ]] || ! cmp -s "$GHOSTOS_PRODUCT" <(cat <<'EOF'
+# GhostOS product identity layered on the pinned LineageOS larry product.
+$(call inherit-product, device/oneplus/larry/lineage_larry.mk)
+
+PRODUCT_NAME := ghostos_larry
+PRODUCT_DEVICE := larry
+EOF
+  ); then
     echo "ERROR: refusing to overwrite an existing non-GhostOS product file: $GHOSTOS_PRODUCT" >&2
     exit 1
   fi
