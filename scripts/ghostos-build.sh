@@ -128,8 +128,18 @@ if [[ ! -f ".repo/manifest.xml" ]]; then
   repo init -u https://github.com/LineageOS/android.git -b "$LINEAGE_BRANCH" --git-lfs
 fi
 
-mkdir -p ".repo/local_manifests"
-cp "$MANIFEST" ".repo/local_manifests/ghostos.xml"
+# Preserve any pre-existing local manifest. A stale or user-owned file at
+# this path must be reviewed explicitly rather than silently replaced.
+LOCAL_MANIFEST=".repo/local_manifests/ghostos.xml"
+if [[ -e "$LOCAL_MANIFEST" || -L "$LOCAL_MANIFEST" ]]; then
+  if [[ ! -f "$LOCAL_MANIFEST" || -L "$LOCAL_MANIFEST" ]] || ! cmp -s "$MANIFEST" "$LOCAL_MANIFEST"; then
+    echo "ERROR: refusing to overwrite a conflicting local manifest: $ANDROID_DIR/$LOCAL_MANIFEST" >&2
+    exit 1
+  fi
+else
+  mkdir -p ".repo/local_manifests"
+  install -m 0644 "$MANIFEST" "$LOCAL_MANIFEST"
+fi
 echo "==> Syncing GhostOS device foundation"
 repo sync -c --no-clone-bundle --no-tags -j"$JOBS"
 
