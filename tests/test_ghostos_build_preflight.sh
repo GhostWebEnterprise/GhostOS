@@ -198,4 +198,20 @@ for invalid_minimum in 0 -1 many 999999999999999999999999999; do
   test ! -s "$GHOSTOS_REPO_LOG"
 done
 
+# A pre-existing conflicting local manifest must be rejected without overwrite.
+CONFLICT_TARGET="$WORK/local-manifest-conflict"
+mkdir -p "$CONFLICT_TARGET/.repo/local_manifests"
+: > "$CONFLICT_TARGET/.repo/manifest.xml"
+printf '%s\n' '<manifest><project name="user-owned" /></manifest>' > "$CONFLICT_TARGET/.repo/local_manifests/ghostos.xml"
+cp "$CONFLICT_TARGET/.repo/local_manifests/ghostos.xml" "$WORK/local-manifest-before.xml"
+: > "$GHOSTOS_REPO_LOG"
+if ANDROID_DIR="$CONFLICT_TARGET" DEVICE=larry JOBS=1 GHOSTOS_MIN_RAM_GIB=1 GHOSTOS_MIN_DISK_GB=1 \
+    bash "$ROOT/scripts/ghostos-build.sh" > "$WORK/local-manifest-conflict.log" 2>&1; then
+  echo "Build script unexpectedly replaced a conflicting local manifest" >&2
+  exit 1
+fi
+grep -Fq "refusing to overwrite a conflicting local manifest" "$WORK/local-manifest-conflict.log"
+cmp -s "$WORK/local-manifest-before.xml" "$CONFLICT_TARGET/.repo/local_manifests/ghostos.xml"
+test ! -s "$GHOSTOS_REPO_LOG"
+
 echo "GhostOS Linux build-host preflight regression: RAM, disk, minimums and preflight pass paths verified"
