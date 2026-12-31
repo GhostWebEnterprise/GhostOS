@@ -34,6 +34,15 @@ usage() {
 command -v repo >/dev/null || { echo "ERROR: repo is required" >&2; exit 1; }
 [[ -f "$MANIFEST" ]] || { echo "ERROR: missing $MANIFEST" >&2; exit 1; }
 
+# AOSP/LineageOS product builds require the supported Linux x86_64 host.
+# Reject unsupported hosts before creating a checkout or invoking repo.
+HOST_OS="$(uname -s)"
+HOST_ARCH="$(uname -m)"
+if [[ "$HOST_OS" != "Linux" || "$HOST_ARCH" != "x86_64" ]]; then
+  echo "ERROR: GhostOS Android product builds require Linux x86_64; detected ${HOST_OS:-unknown}/${HOST_ARCH:-unknown}" >&2
+  exit 1
+fi
+
 # Resolve existing symlinks and missing path components before creating the target.
 # This lets the safety checks reject an in-repository path without leaving a
 # directory behind in the GhostOS checkout.
