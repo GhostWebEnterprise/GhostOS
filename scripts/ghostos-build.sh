@@ -31,7 +31,6 @@ usage() {
   echo "No full product build, flashable image or physical-device boot is verified by this script."
 }
 
-command -v repo >/dev/null || { echo "ERROR: repo is required" >&2; exit 1; }
 [[ -f "$MANIFEST" ]] || { echo "ERROR: missing $MANIFEST" >&2; exit 1; }
 
 # AOSP/LineageOS product builds require the supported Linux x86_64 host.
@@ -42,6 +41,10 @@ if [[ "$HOST_OS" != "Linux" || "$HOST_ARCH" != "x86_64" ]]; then
   echo "ERROR: GhostOS Android product builds require Linux x86_64; detected ${HOST_OS:-unknown}/${HOST_ARCH:-unknown}" >&2
   exit 1
 fi
+
+# Check repo only after the host check so unsupported systems receive the
+# actionable platform error even when the Android repo launcher is unavailable.
+command -v repo >/dev/null || { echo "ERROR: repo is required on a supported Linux x86_64 host" >&2; exit 1; }
 
 # Resolve existing symlinks and missing path components before creating the target.
 # This lets the safety checks reject an in-repository path without leaving a
