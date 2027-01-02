@@ -17,16 +17,13 @@ esac
 MOCK
 chmod +x "$WORK/bin/uname"
 
-cat > "$WORK/bin/repo" <<'MOCK'
-#!/usr/bin/env bash
-printf '%s\n' "$*" >> "$GHOSTOS_REPO_LOG"
-exit 99
-MOCK
-chmod +x "$WORK/bin/repo"
-: > "$WORK/repo.log"
+# Deliberately omit the repo launcher: unsupported hosts must fail on the
+# platform preflight, not misleadingly report a missing Android dependency.
+ln -s "$(command -v dirname)" "$WORK/bin/dirname"
+ln -s "$(command -v nproc)" "$WORK/bin/nproc"
 
 TARGET="$WORK/unsupported-host"
-if PATH="$WORK/bin:$PATH" GHOSTOS_REPO_LOG="$WORK/repo.log" ANDROID_DIR="$TARGET" \
+if PATH="$WORK/bin" ANDROID_DIR="$TARGET" \
     DEVICE=larry GHOSTOS_MIN_RAM_GIB=1 GHOSTOS_MIN_DISK_GB=1 \
     bash "$ROOT/scripts/ghostos-build.sh" > "$WORK/output.log" 2>&1; then
   echo "Build script unexpectedly accepted Linux/aarch64" >&2
@@ -35,5 +32,4 @@ fi
 
 grep -Fq 'require Linux x86_64; detected Linux/aarch64' "$WORK/output.log"
 test ! -e "$TARGET"
-test ! -s "$WORK/repo.log"
 echo "GhostOS host architecture preflight regression: PASS"
